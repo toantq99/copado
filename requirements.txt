@@ -1,0 +1,8 @@
+pandas
+openpyxl
+python-docx
+python-dotenv
+google-genai
+streamlit
+ftfy
+xlrd==2.0.1

@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Environment Variables
+.env
+
+# Streamlit
+.streamlit/secrets.toml
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build / Cache
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Temporary Files
+*.tmp
+*.temp
+
+# Logs
+*.log
+
+# Excel Outputs
+result.xlsx
+
+# Local Static Data
+static/dmvt_latest.json
+
+# Uploaded / Generated Files
+uploads/
+outputs/
