@@ -637,6 +637,10 @@ Quotation columns:
 DMVT columns:
 {json.dumps(dmvt_df.columns.tolist(), ensure_ascii=False)}
 
+Key column:
+- Is something similar to "Mã VT", "MVT", or "MÃ VẬT TƯ", ...
+- Might be different name in each table, but should be the same meaning.
+
 Return format:
 
 {{
