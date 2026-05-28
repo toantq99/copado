@@ -1,8 +1,6 @@
 pandas
-openpyxl
-python-docx
+xlsxwriter
 python-dotenv
 google-genai
 streamlit
-ftfy
 xlrd==2.0.1

@@ -46,7 +46,10 @@ def extract_quotation_table(pdf_path: str) -> pd.DataFrame:
         ],
         config=types.GenerateContentConfig(
             temperature=0,
-            response_mime_type="application/json"
+            response_mime_type="application/json",
+            thinking_config=types.ThinkingConfig(
+                thinking_budget=0
+            )
         )
     )
 

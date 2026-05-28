@@ -1,54 +1,59 @@
 import pandas as pd
-import os
 
 
-def extract_dmvt(file_path):
+def extract_dmvt(uploaded_file):
 
-    ext = os.path.splitext(
-        file_path
-    )[1].lower()
+    filename = uploaded_file.name.lower()
 
-    # ==========================================
-    # XLSX
-    # ==========================================
+    # ======================================
+    # CSV
+    # ======================================
 
-    if ext == ".xlsx":
+    if filename.endswith(".csv"):
 
-        df = pd.read_excel(
-            file_path,
-            dtype=str
-        )
+        try:
 
-    # ==========================================
-    # XLS
-    # ==========================================
+            df = pd.read_csv(
+                uploaded_file,
+                encoding="utf-8"
+            )
 
-    elif ext == ".xls":
+        except Exception:
 
-        df = pd.read_excel(
-            file_path,
-            dtype=str,
-            engine="xlrd"
-        )
+            uploaded_file.seek(0)
+
+            df = pd.read_csv(
+                uploaded_file,
+                encoding="cp1252"
+            )
+
+    # ======================================
+    # EXCEL
+    # ======================================
 
     else:
 
-        raise Exception(
-            "Unsupported DMVT format"
+        df = pd.read_excel(
+            uploaded_file
         )
 
-    # ==========================================
-    # CLEAN
-    # ==========================================
+    # ======================================
+    # CLEANUP
+    # ======================================
 
     df = df.fillna("")
 
-    df = df.map(
-        lambda x: (
-            str(x).strip()
-            if pd.notna(x)
-            else ""
+    for col in df.columns:
+
+        df[col] = (
+            df[col]
+            .astype(str)
+            .str.strip()
         )
+
+    df.reset_index(
+        drop=True,
+        inplace=True
     )
 
     return df

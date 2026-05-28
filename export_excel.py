@@ -24,6 +24,45 @@ def export_result(
         contract_key_col=contract_key_col
     )
 
+    # ======================================
+    # BUILD STATUS LOOKUP
+    # ======================================
+
+    cell_status = {}
+
+    for err in errors:
+
+        row = err["row"]
+        col = err["column"]
+
+        key = (row, col)
+
+        if key not in cell_status:
+
+            cell_status[key] = {
+                "bg": False,
+                "dmvt": False,
+                "messages": []
+            }
+
+        msg = err["message"]
+
+        if "BG" in msg:
+
+            cell_status[key]["bg"] = True
+
+        if "DMVT" in msg:
+
+            cell_status[key]["dmvt"] = True
+
+        cell_status[key]["messages"].append(
+            msg
+        )
+
+    # ======================================
+    # EXPORT
+    # ======================================
+
     with pd.ExcelWriter(
         output_path,
         engine="xlsxwriter"
@@ -31,13 +70,28 @@ def export_result(
 
         workbook = writer.book
 
-        red_format = workbook.add_format({
-            "bg_color": "#FFC7CE"
+        # ==================================
+        # COLORS
+        # ==================================
+
+        # Sai BG
+        bg_format = workbook.add_format({
+            "bg_color": "#F4CCCC"
         })
 
-        # ======================================
+        # Sai DMVT
+        dmvt_format = workbook.add_format({
+            "bg_color": "#FFF2CC"
+        })
+
+        # Sai cả 2
+        both_format = workbook.add_format({
+            "bg_color": "#FCE5CD"
+        })
+
+        # ==================================
         # HD
-        # ======================================
+        # ==================================
 
         contract_df.to_excel(
             writer,
@@ -49,9 +103,37 @@ def export_result(
             "HD"
         ]
 
-        # ======================================
+        contract_ws.freeze_panes(
+            1,
+            0
+        )
+
+        # ==================================
+        # AUTO WIDTH
+        # ==================================
+
+        for idx, col in enumerate(
+            contract_df.columns
+        ):
+
+            max_len = max(
+    contract_df[col]
+    .fillna("")
+    .astype(str)
+    .map(lambda x: len(str(x)))
+    .max(),
+    len(str(col))
+)
+
+            contract_ws.set_column(
+                idx,
+                idx,
+                min(max_len + 5, 60)
+            )
+
+        # ==================================
         # BG
-        # ======================================
+        # ==================================
 
         quotation_df.to_excel(
             writer,
@@ -59,9 +141,37 @@ def export_result(
             index=False
         )
 
-        # ======================================
+        quotation_ws = writer.sheets[
+            "BG"
+        ]
+
+        quotation_ws.freeze_panes(
+            1,
+            0
+        )
+
+        for idx, col in enumerate(
+            quotation_df.columns
+        ):
+
+            max_len = max(
+    quotation_df[col]
+    .fillna("")
+    .astype(str)
+    .map(lambda x: len(str(x)))
+    .max(),
+    len(str(col))
+)
+
+            quotation_ws.set_column(
+                idx,
+                idx,
+                min(max_len + 5, 60)
+            )
+
+        # ==================================
         # DMVT
-        # ======================================
+        # ==================================
 
         dmvt_df.to_excel(
             writer,
@@ -69,15 +179,42 @@ def export_result(
             index=False
         )
 
-        # ======================================
-        # HIGHLIGHT
-        # ======================================
+        dmvt_ws = writer.sheets[
+            "DMVT"
+        ]
 
-        for err in errors:
+        dmvt_ws.freeze_panes(
+            1,
+            0
+        )
 
-            row_idx = err["row"]
+        for idx, col in enumerate(
+            dmvt_df.columns
+        ):
 
-            col_name = err["column"]
+            max_len = max(
+    dmvt_df[col]
+    .fillna("")
+    .astype(str)
+    .map(lambda x: len(str(x)))
+    .max(),
+    len(str(col))
+)
+
+            dmvt_ws.set_column(
+                idx,
+                idx,
+                min(max_len + 5, 60)
+            )
+
+        # ==================================
+        # HIGHLIGHT + COMMENT
+        # ==================================
+
+        for (
+            row_idx,
+            col_name
+        ), status in cell_status.items():
 
             if (
                 col_name
@@ -96,11 +233,55 @@ def export_result(
                 ]
             )
 
+            excel_row = row_idx + 1
+
+            # ==============================
+            # PICK FORMAT
+            # ==============================
+
+            if (
+                status["bg"]
+                and
+                status["dmvt"]
+            ):
+
+                fmt = both_format
+
+            elif status["bg"]:
+
+                fmt = bg_format
+
+            elif status["dmvt"]:
+
+                fmt = dmvt_format
+
+            else:
+
+                continue
+
+            # ==============================
+            # WRITE CELL
+            # ==============================
+
             contract_ws.write(
-                row_idx + 1,
+                excel_row,
                 col_idx,
                 value,
-                red_format
+                fmt
+            )
+
+            # ==============================
+            # COMMENT
+            # ==============================
+
+            comment_text = "\n\n".join(
+                status["messages"]
+            )
+
+            contract_ws.write_comment(
+                excel_row,
+                col_idx,
+                comment_text
             )
 
     return (

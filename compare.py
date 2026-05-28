@@ -1,9 +1,19 @@
+import re
 import pandas as pd
 
 
 SPECIAL_EQUAL = {
-    ("VN", "Việt Nam"),
-    ("Việt Nam", "VN")
+    ("Cái", "P"),
+    ("P", "Cái"),
+
+    ("Mét", "M"),
+    ("M", "Mét"),
+
+    ("bộ", "S"),
+    ("S", "bộ"),
+
+    ("Tấm", "P"),
+    ("P", "Tấm"),
 }
 
 
@@ -15,10 +25,35 @@ def normalize(v):
     return str(v).strip()
 
 
+def normalize_phi(v):
+
+    v = normalize(v)
+
+    # ======================================
+    # f16 -> φ16
+    # F16 -> φ16
+    # f90x6000 -> φ90x6000
+    # f34 giảm f21 -> φ34 giảm φ21
+    # ======================================
+
+    v = re.sub(
+        r"\b[fF](\d+)",
+        r"φ\1",
+        v
+    )
+
+    v = v.replace(
+        "Φ",
+        "φ"
+    )
+
+    return v
+
+
 def is_equal(a, b):
 
-    a = normalize(a)
-    b = normalize(b)
+    a = normalize_phi(a)
+    b = normalize_phi(b)
 
     if a == b:
         return True
@@ -53,17 +88,47 @@ def compare_tables(
     contract_key_col
 ):
 
+    # ======================================
+    # VALIDATE KEY MAPPING
+    # ======================================
+
     quotation_key_col = (
-        quotation_mapping[
+        quotation_mapping.get(
             contract_key_col
-        ]
+        )
     )
 
     dmvt_key_col = (
-        dmvt_mapping[
+        dmvt_mapping.get(
             contract_key_col
-        ]
+        )
     )
+
+    if (
+        not quotation_key_col
+        or
+        quotation_key_col
+        not in quotation_df.columns
+    ):
+
+        raise Exception(
+            f"Không tìm thấy key mapping hợp lệ cho BG: '{contract_key_col}'"
+        )
+
+    if (
+        not dmvt_key_col
+        or
+        dmvt_key_col
+        not in dmvt_df.columns
+    ):
+
+        raise Exception(
+            f"Không tìm thấy key mapping hợp lệ cho DMVT: '{contract_key_col}'"
+        )
+
+    # ======================================
+    # BUILD LOOKUP
+    # ======================================
 
     quotation_lookup = build_lookup(
         quotation_df,
@@ -76,6 +141,10 @@ def compare_tables(
     )
 
     errors = []
+
+    # ======================================
+    # LOOP CONTRACT
+    # ======================================
 
     for idx, contract_row in (
         contract_df.iterrows()
@@ -109,7 +178,7 @@ def compare_tables(
                 "row": idx,
                 "column": contract_key_col,
                 "message":
-                    "Không tìm thấy Mã VT trong báo giá"
+                    "Không tìm thấy Mã VT trong BG"
             })
 
             continue
@@ -134,10 +203,23 @@ def compare_tables(
         ):
 
             quotation_col = (
-                quotation_mapping[
+                quotation_mapping.get(
                     contract_col
-                ]
+                )
             )
+
+            # ==============================
+            # INVALID MAPPING
+            # ==============================
+
+            if (
+                not quotation_col
+                or
+                quotation_col
+                not in quotation_df.columns
+            ):
+
+                continue
 
             contract_value = (
                 contract_row.get(
@@ -162,9 +244,7 @@ def compare_tables(
                     "row": idx,
                     "column": contract_col,
                     "message": (
-                        f"Sai với báo giá | "
-                        f"HĐ='{contract_value}' | "
-                        f"BG='{quotation_value}'"
+                        f'Sai với BG: "{quotation_value}"'
                     )
                 })
 
@@ -177,10 +257,23 @@ def compare_tables(
         ):
 
             dmvt_col = (
-                dmvt_mapping[
+                dmvt_mapping.get(
                     contract_col
-                ]
+                )
             )
+
+            # ==============================
+            # INVALID MAPPING
+            # ==============================
+
+            if (
+                not dmvt_col
+                or
+                dmvt_col
+                not in dmvt_df.columns
+            ):
+
+                continue
 
             contract_value = (
                 contract_row.get(
@@ -205,9 +298,7 @@ def compare_tables(
                     "row": idx,
                     "column": contract_col,
                     "message": (
-                        f"Sai với DMVT | "
-                        f"HĐ='{contract_value}' | "
-                        f"DMVT='{dmvt_value}'"
+                        f'Sai với DMVT: "{dmvt_value}"'
                     )
                 })
 
