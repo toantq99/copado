@@ -15,6 +15,7 @@ Extract the quotation table from this PDF.
 Return ONLY valid JSON array.
 
 Rules:
+- Focus on the table content only
 - Preserve text EXACTLY as seen.
 - Do not normalize.
 - Do not fix OCR.
@@ -22,8 +23,10 @@ Rules:
 - Keep original casing.
 - Keep original spaces.
 - If unreadable, return '__UNREADABLE__'.
+- Ignore handwritten notes
+- No data prettification, focus on extracting the raw data as it appears
 
-Expected columns may include:
+Expected columns may include (Column name might be different, but similar meaning):
 - STT
 - Mã VT
 - Tên hàng

@@ -659,10 +659,15 @@ Return format:
   }}
 }}
 Important rules: 
-MUST strictly use columns from the provided lists.
-Do NOT create new column names.
-If no suitable mapping exists, return null.
-In dmvt_mapping, ignore "Đơn giá" column in DMVT table, mean, no need to map it, return null for it.
+- MUST strictly use columns from the provided lists.
+- Do NOT create new column names.
+- If no suitable mapping exists, return null.
+- The contract key column MUST also exist as a key inside quotation_mapping and dmvt_mapping.
+
+No need to map column when:
+- Column name = "Ghi chú" or similar
+- In DMVT table, ignore "Đơn giá" column -> dmvt_mapping will not include this column
+
 """
 
             response = (
@@ -679,12 +684,14 @@ In dmvt_mapping, ignore "Đơn giá" column in DMVT table, mean, no need to map 
                 )
             )
 
-            st.write(response.text)
 
             mapping = json.loads(
                 response.text
             )
 
+            st.subheader("Mapping result")
+
+            st.json(mapping)
 
 
             compare_df, compare_errors = (
